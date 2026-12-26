@@ -1,52 +1,61 @@
-name: SB Simple Cloud Test
+name: SB Hybrid Test
 
 on:
   workflow_dispatch:
     inputs:
       voice_url:
-        description: "Voiceover audio Google Drive link (Anyone with link can view)"
+        description: "Google Drive Voiceover link (Anyone with link can view)"
         required: true
       script_url:
-        description: "Script Google Drive/Docs link (contains YouTube links inside)"
+        description: "Google Drive/Docs Script link (optional)"
         required: false
         default: ""
       video_url:
-        description: "Optional extra YouTube video link for B-roll"
+        description: "YouTube B-roll link (optional)"
         required: false
         default: ""
-      resolution:
-        description: "720p or 1080p"
+      photo_keywords:
+        description: "Comma-separated photo keywords from AI (e.g. Dhaka street, Bangladesh parliament)"
         required: false
-        default: "720p"
-        type: choice
-        options: ["720p", "1080p"]
+        default: "Bangladesh Dhaka news"
+      lt_heading:
+        description: "Lower Third Heading (Bengali)"
+        required: false
+        default: "সময় বার্তা — বিশেষ প্রতিবেদন"
+      lt_subtext:
+        description: "Lower Third Subtext (Bengali)"
+        required: false
+        default: "সর্বশেষ পরিস্থিতি ও বিস্তারিত বিশ্লেষণ"
 
 jobs:
-  run-test:
+  hybrid-test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install tools
+      - name: Install FFmpeg, Python & Bengali fonts
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg python3-pip
-          pip install --no-cache-dir gdown requests yt-dlp python-docx
+          sudo apt-get install -y ffmpeg python3-pip fonts-noto-core fonts-noto-extra
+          pip install --no-cache-dir gdown requests yt-dlp python-docx pillow
 
-      - name: Run SB test script
+      - name: Run SB Hybrid Test
         env:
           VOICE_URL: ${{ inputs.voice_url }}
           SCRIPT_URL: ${{ inputs.script_url }}
           VIDEO_URL: ${{ inputs.video_url }}
-          RESOLUTION: ${{ inputs.resolution }}
+          PHOTO_KEYWORDS: ${{ inputs.photo_keywords }}
+          LT_HEADING: ${{ inputs.lt_heading }}
+          LT_SUBTEXT: ${{ inputs.lt_subtext }}
         run: python3 run_sb_test.py
 
-      - name: Upload output (MP4 + backup XML)
+      - name: Upload output package
         uses: actions/upload-artifact@v4
         with:
-          name: sb_test_output
+          name: sb_hybrid_test_output
           path: |
             out/final_test.mp4
             out/backup_project.xml
-            out/extracted_links.txt
+            out/contact_sheet_photos.jpg
+            out/debug_log.txt
           if-no-files-found: warn
