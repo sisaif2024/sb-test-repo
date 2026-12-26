@@ -1,0 +1,52 @@
+name: SB Simple Cloud Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      voice_url:
+        description: "Voiceover audio Google Drive link (Anyone with link can view)"
+        required: true
+      script_url:
+        description: "Script Google Drive/Docs link (contains YouTube links inside)"
+        required: false
+        default: ""
+      video_url:
+        description: "Optional extra YouTube video link for B-roll"
+        required: false
+        default: ""
+      resolution:
+        description: "720p or 1080p"
+        required: false
+        default: "720p"
+        type: choice
+        options: ["720p", "1080p"]
+
+jobs:
+  run-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg python3-pip
+          pip install --no-cache-dir gdown requests yt-dlp python-docx
+
+      - name: Run SB test script
+        env:
+          VOICE_URL: ${{ inputs.voice_url }}
+          SCRIPT_URL: ${{ inputs.script_url }}
+          VIDEO_URL: ${{ inputs.video_url }}
+          RESOLUTION: ${{ inputs.resolution }}
+        run: python3 run_sb_test.py
+
+      - name: Upload output (MP4 + backup XML)
+        uses: actions/upload-artifact@v4
+        with:
+          name: sb_test_output
+          path: |
+            out/final_test.mp4
+            out/backup_project.xml
+            out/extracted_links.txt
+          if-no-files-found: warn
